@@ -1,0 +1,162 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AutoSIEM</title><style>
+:root{--bg:#0b0f17;--panel:#121826;--card:#1a2234;--line:#253047;--fg:#e6ecf5;--mut:#8b98ae;--acc:#38bdf8;--ok:#34d399;--bad:#fb7185;--warn:#fbbf24}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 Inter,system-ui,sans-serif;display:flex;flex-direction:column;height:100vh}
+header{padding:12px 20px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+h1{font-size:18px;margin:0;letter-spacing:.02em;display:flex;align-items:center;gap:8px}h1:before{content:"";width:10px;height:10px;border-radius:3px;background:var(--acc);box-shadow:0 0 10px var(--acc)}
+.m{color:var(--mut);font-size:12px}#acc{margin-left:auto}
+.tabs{display:flex;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px}
+.tab{background:none;border:0;color:var(--mut);padding:5px 16px;border-radius:7px;cursor:pointer;font:inherit}.tab.on{color:#04121f;background:var(--acc);font-weight:600}
+main{flex:1;display:grid;grid-template-rows:55% 45%;min-height:0}#topo{overflow:auto}#bot{display:grid;grid-template-columns:2fr 3fr;gap:12px;padding:0 12px 12px;min-height:0}
+.pane{overflow:auto;padding:12px 16px;background:var(--panel);border:1px solid var(--line);border-radius:12px}h2{font-size:11px;color:var(--mut);margin:0 0 10px;text-transform:uppercase;letter-spacing:.08em}
+.al{padding:8px 10px;margin-bottom:6px;border-left:3px solid var(--mut);border-radius:6px;background:var(--card);font-size:12px}.al.high{border-color:var(--bad)}.al.medium{border-color:var(--warn)}
+table{border-collapse:collapse;width:100%;font-size:12px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:500}tbody tr:hover,table tr:hover td{background:var(--card)}.r{color:var(--bad)}
+.node rect{fill:var(--card);stroke:var(--line);stroke-width:1.5}.node{cursor:pointer}.node:hover rect{stroke:#4a5a7d}.node.sel rect{stroke:var(--acc);stroke-width:2}.node.hot rect{stroke:var(--bad)}
+.node text{fill:var(--fg);font-size:12px;font-weight:600}.node .s{fill:var(--mut);font-size:11px;font-weight:400}.node .b{fill:var(--bad);font-size:11px;font-weight:400}
+.edge{stroke:#64748b;fill:none;stroke-width:1.5}.edge.exposed,.edge.allowed,.edge.inbound{stroke-dasharray:5 4}.edge.unlisted{stroke:var(--bad);stroke-dasharray:2 4}.edge.outbound{stroke:var(--acc)}
+.elab{fill:var(--mut);font-size:10px;paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+#v-net{flex:1;display:none;grid-template-rows:auto 1fr;min-height:0}
+#tools{display:flex;gap:12px;align-items:center;padding:10px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#tools input[type=text]{background:var(--panel);border:1px solid var(--line);color:var(--fg);padding:7px 12px;border-radius:8px;width:320px;font:inherit}#tools input[type=text]:focus{outline:0;border-color:var(--acc)}
+#tools button{background:var(--acc);border:0;color:#04121f;padding:7px 16px;border-radius:8px;cursor:pointer;font:inherit;font-weight:600}#tools button:disabled{opacity:.5;cursor:default}
+#tools label{color:var(--mut);font-size:12px;display:flex;gap:5px;align-items:center;cursor:pointer}#nmsg{font-size:12px;color:var(--mut)}#nmsg.err{color:var(--bad)}
+.key{flex-basis:100%;display:flex;gap:18px;flex-wrap:wrap;font-size:11px;color:var(--mut)}.key span{display:flex;gap:6px;align-items:center}
+.key i{width:22px;border-top:2px solid var(--ok)}.key i.inf{border-top:2px dashed #64748b}.key b{width:14px;height:10px;border:1px dashed var(--warn);border-radius:3px}.key b.int{border-color:var(--mut)}
+#ntopo{overflow:auto}
+.lane{fill:var(--panel);stroke:var(--line)}.lane.sel{stroke:var(--acc)}.lh{fill:var(--mut);font-size:11px;letter-spacing:.1em;font-weight:700}
+.chip rect.c{fill:var(--card);stroke:var(--line)}.chip{cursor:pointer}.chip:hover rect.c{stroke:#4a5a7d}.chip.sel rect.c{stroke:var(--acc);stroke-width:2}.chip text{fill:var(--fg);font-size:12px}.chip .s{fill:var(--mut);font-size:10px}
+.chip .bar.web{fill:var(--acc)}.chip .bar.app{fill:#a78bfa}.chip .bar.db{fill:var(--ok)}.chip .bar.other{fill:#64748b}.chip.dim{opacity:.3}
+.ln{fill:none;stroke-width:1.6}.ln.observed{stroke:var(--ok)}.ln.inferred{stroke:#64748b;stroke-dasharray:5 4}.ln.dim{opacity:.1}.ln.hi{stroke:var(--acc);stroke-width:2.6}
+.chip.ex-filtered rect.c{stroke:var(--warn);stroke-dasharray:4 3}.chip.ex-loopback rect.c{stroke:var(--mut);stroke-dasharray:4 3}.chip.ex-unprobed rect.c{stroke-dasharray:1 3}
+#agent{font-size:12px;color:var(--mut);margin-left:auto}#agent[open]{flex-basis:100%}#agent summary{cursor:pointer}#agent pre{background:var(--panel);border:1px solid var(--line);padding:10px 12px;border-radius:8px;white-space:pre-wrap;word-break:break-all;color:var(--fg);margin:8px 0}
+.bdg{fill:#26314a}.bdgt{fill:var(--fg);font-size:10px}
+</style></head><body>
+<header><h1>AutoSIEM</h1><span id="sub" class="m">connecting…</span><span id="acc" class="m"></span><span class="tabs"><button class="tab on" id="t-net">Network map</button><button class="tab" id="t-host">This host</button></span></header>
+<section id="v-net"><div id="tools"><input type="text" id="subn" placeholder="auto-detect, or e.g. 192.168.1.0/24, 10.0.0.0/24" aria-label="subnets"><button id="scan">Scan now</button>
+<label><input type="checkbox" id="inf" checked>show inferred links</label><label><input type="checkbox" id="vmo">VMs only</label><span id="nmsg"></span>
+<details id="agent"><summary>See internal services: install the agent on a VM</summary><div>Run on each VM (as root). It reports firewalled and loopback-only services, and real web → db connections:<pre id="acmd">loading…</pre></div></details>
+<div class="key"><span><i></i>observed (real connection)</span><span><i class="inf"></i>inferred (web → app → db)</span><span><b></b>firewalled [fw]</span><span><b class="int"></b>internal only [int]</span><span>click a service to trace its links</span></div></div>
+<div id="ntopo"><svg id="nsvg" width="1000" height="300"><defs><marker id="nar-observed" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#34d399"/></marker><marker id="nar-inferred" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#64748b"/></marker><marker id="nar-hi" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#38bdf8"/></marker></defs><g id="ng"></g></svg></div></section>
+<main id="v-host" style="display:none"><div id="topo"><svg id="svg" width="1000" height="400"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#64748b"/></marker></defs><g id="g"></g></svg></div>
+<div id="bot"><div class="pane"><h2>Alerts <span id="flt"></span></h2><div id="al"></div></div><div class="pane" style="border:0"><h2>Live log analysis (last 15 min, in-memory only)</h2><table id="tb"></table></div></div></main>
+<script>
+const COL={external:0,client:1,firewall:2,web:3,app:4,other:4,db:5,remote:6},NS="http://www.w3.org/2000/svg";
+let sel=null,topo={nodes:[],edges:[]},an={services:{},alerts:[],files:[],journal:{}};const svg=document.getElementById("svg");
+const el=(t,a,p,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;p&&p.appendChild(e);return e};
+const hot=id=>an.alerts.some(a=>a.service.toLowerCase()==id.toLowerCase()&&Date.now()-a.ts*1000<300000);
+/* Orthogonal link routing: vertical runs stay in the gutters between columns and long runs
+   use the free channels between rows, so a link never passes over a box. */
+function route(links,box,gutter,chans){const side={},plan=[];
+const port=(id,s,item)=>(side[id+"|"+s]=side[id+"|"+s]||[]).push(item);
+links.forEach(l=>{const a=box[l.from],b=box[l.to];if(!a||!b)return;const fwd=b.i>a.i,same=b.i==a.i;
+  const p={l,a,b,sa:fwd||same?"R":"L",sb:fwd?"L":"R",gs:fwd||same?a.i+1:a.i,gt:fwd?b.i:b.i+1};
+  const outs=side[l.from+"|"+p.sa]||[];let o=outs.find(x=>x.out);
+  if(!o){o={out:true,key:b.y};port(l.from,p.sa,o)}p.o=o;p.n={key:a.y};port(l.to,p.sb,p.n);plan.push(p)});
+for(const k in side){const id=k.slice(0,k.lastIndexOf("|")),b=box[id],list=side[k].sort((x,y)=>x.key-y.key);
+  list.forEach((it,i)=>it.y=b.y+b.h*(i+1)/(list.length+1))}
+const tracks={},track=(g,k,y)=>{(tracks[g]=tracks[g]||new Map()).set(k,y)};
+plan.forEach(p=>{p.ks="f|"+p.l.from+p.sa;track(p.gs,p.ks,p.o.y);if(p.gt!=p.gs){p.kt="t|"+p.l.to;track(p.gt,p.kt,p.n.y)}});
+const X={};for(const g in tracks){const [l,r]=gutter(+g),ks=[...tracks[g]].sort((a,b)=>a[1]-b[1]);
+  ks.forEach(([k],i)=>X[g+k]=l+10+(r-l-20)*(i+1)/(ks.length+1))}
+return plan.map((p,i)=>{const x1=p.a.x+(p.sa=="R"?p.a.w:0),x2=p.b.x+(p.sb=="R"?p.b.w:0),y1=p.o.y,y2=p.n.y,xs=X[p.gs+p.ks];
+  let pts=[[x1,y1],[xs,y1],[xs,y2],[x2,y2]];
+  if(p.gt!=p.gs){const mid=(y1+y2)/2,c=chans.reduce((m,v)=>Math.abs(v-mid)<Math.abs(m-mid)?v:m)+(i%5-2)*3,xt=X[p.gt+p.kt];
+    pts=[[x1,y1],[xs,y1],[xs,c],[xt,c],[xt,y2],[x2,y2]]}
+  return{l:p.l,d:rounded(pts,8),x2,y2,sb:p.sb}})}
+function rounded(p,r){let d=`M${p[0]}`;for(let i=1;i<p.length-1;i++){const [a,b,c]=[p[i-1],p[i],p[i+1]],
+  u=Math.hypot(b[0]-a[0],b[1]-a[1]),v=Math.hypot(c[0]-b[0],c[1]-b[1]),k=Math.min(r,u/2,v/2);
+  if(!k){d+=`L${b}`;continue}
+  d+=`L${[b[0]+(a[0]-b[0])*k/u,b[1]+(a[1]-b[1])*k/u]}Q${b} ${[b[0]+(c[0]-b[0])*k/v,b[1]+(c[1]-b[1])*k/v]}`}
+  return d+`L${p[p.length-1]}`}
+
+/* ---------- This host: service topology ---------- */
+const HW=180,HG=140;
+function draw(){const g=document.getElementById("g");g.textContent="";const cols=[...new Set(topo.nodes.map(n=>COL[n.role]??4))].sort(),pos={},cnt={};
+topo.nodes.forEach(n=>{const c=cols.indexOf(COL[n.role]??4);cnt[c]=cnt[c]||0;pos[n.id]={x:40+c*(HW+HG),y:30+cnt[c]*100,w:HW,h:70,i:c};cnt[c]++});
+const rows=Math.max(0,...Object.values(cnt)),chans=Array.from({length:rows+1},(_,k)=>15+k*100);
+const gutter=i=>i==0?[0,40]:[40+(i-1)*(HW+HG)+HW,40+i*(HW+HG)];
+route(topo.edges,pos,gutter,chans).forEach(({l:e,d,x2,y2,sb})=>{
+const p=el("path",{class:"edge "+e.kind,d,"marker-end":"url(#ar)"},g);el("title",{},p,`${e.kind}: ${e.pairs.join(", ")} ports ${e.ports.join(",")}`);
+const lab=e.kind=="inbound"?`${e.count} conn`:e.kind=="unlisted"?`:${e.ports.join(",")} not in rules`:`:${e.ports.join(",")}${e.count&&e.kind!="allowed"?" ×"+e.count:""}`;
+el("text",{x:sb=="L"?x2-10:x2+10,y:y2-4,class:"elab","text-anchor":sb=="L"?"end":"start"},g,lab)});
+topo.nodes.forEach(n=>{const p=pos[n.id],gr=el("g",{class:"node"+(sel==n.id?" sel":"")+(hot(n.id)?" hot":""),transform:`translate(${p.x},${p.y})`},g);
+el("title",{},gr,`${n.id}\nlistening: ${n.listen.join(", ")||"-"}\nuser: ${n.users.join(",")||"-"}  pids: ${n.pids.join(",")||"-"}`);
+el("rect",{width:HW,height:70,rx:10},gr);el("text",{x:12,y:22},gr,n.id.length>22?n.id.slice(0,21)+"…":n.id);
+el("text",{x:12,y:40,class:"s"},gr,n.info?(n.info.tool?n.info.tool+": ":"")+n.info.detail.slice(0,24):n.role+(n.ports.length?" · :"+n.ports.slice(0,3).join(","):""));
+if(!n.info&&n.pids.length){const ok=n.logs.filter(l=>l.readable).length,bad=n.logs.length-ok;el("text",{x:12,y:58,class:bad?"b":"s"},gr,n.logs.length?`logs: ${ok} readable${bad?`, ${bad} NO ACCESS`:""}`:"logs: via journald")}
+gr.onclick=ev=>{ev.stopPropagation();sel=sel==n.id?null:n.id;render()}});
+svg.setAttribute("width",Math.max(1000,cols.length*(HW+HG)+40));svg.setAttribute("height",Math.max(300,rows*100+50))}
+svg.onclick=()=>{sel=null;render()};
+const td=(t,c)=>{const e=document.createElement("td");e.textContent=t;if(c)e.className=c;return e};
+const same=(a,b)=>a.toLowerCase()==b.toLowerCase();
+function render(){draw();document.getElementById("flt").textContent=sel?"· "+sel:"";const al=document.getElementById("al");al.textContent="";
+const list=an.alerts.filter(a=>!sel||same(a.service,sel));
+if(!list.length){const d=document.createElement("div");d.className="m";d.textContent="No alerts. Rules: SSH brute force, HTTP 5xx spike, probe/scan, error burst.";al.append(d)}
+list.slice(0,50).forEach(a=>{const d=document.createElement("div");d.className="al "+a.severity;d.textContent=`${new Date(a.ts*1000).toLocaleTimeString()}  [${a.service}] ${a.message}`;al.append(d)});
+const tb=document.getElementById("tb");tb.textContent="";const h=document.createElement("tr");["Service","/min","Err","Warn","HTTP 2/3/4/5xx","SSH fail/ok","Top clients · attackers · users"].forEach(x=>{const t=document.createElement("th");t.textContent=x;h.append(t)});tb.append(h);
+const ids=topo.nodes.map(n=>n.id);
+Object.entries(an.services).filter(([k,s])=>(!sel||same(k,sel))&&(ids.some(i=>same(i,k))||s.ssh_failed||s.http["5xx"]||s.errors>5)).sort((a,b)=>b[1].per_min-a[1].per_min).forEach(([k,s])=>{
+const r=document.createElement("tr"),q=s.http;r.append(td(k),td(s.per_min),td(s.errors,s.errors?"r":""),td(s.warnings),td(`${q["2xx"]}/${q["3xx"]}/${q["4xx"]}/${q["5xx"]}`,q["5xx"]?"r":""),td(`${s.ssh_failed}/${s.ssh_ok}`,s.ssh_failed?"r":""),
+td([...s.top_ips,...s.top_attackers,...s.top_users].map(x=>`${x[0]}(${x[1]})`).join(" ")));tb.append(r)});
+const j=an.journal||{};document.getElementById("acc").textContent=`journald: ${j.status||"?"}${j.hint?" – "+j.hint:""} · live-tailing ${an.files.length} files · ${an.root?"root":"non-root (some logs may be unreadable)"}`}
+
+/* ---------- Network map: one swimlane per host/VM, columns Web -> App -> Database -> Other ---------- */
+let net={state:{},hosts:[],links:[]},nsel=null;const nsvg=document.getElementById("nsvg");
+const CW=190,CX=[248,534,820,1106],LBL=200,NCOL=["web","app","db","other"],CT=["WEB","APP","DATABASE","OTHER SERVICES"],CH=40,OH=24,G=10,LG=30,W=1344;
+const ipn=ip=>ip.split(".").reduce((a,b)=>a*256+ +b,0),short=(t,n)=>t.length>n?t.slice(0,n-1)+"…":t;
+const hname=h=>h.name||h.ip;
+const netGutter=i=>[i==0?LBL:CX[i-1]+CW,i==4?W-10:CX[i]];
+function visHosts(){const vo=document.getElementById("vmo").checked;return net.hosts.filter(h=>!vo||h.kind=="vm"||h.kind=="container")}
+function badges(h){let x=16,row=0;return[h.kind=="vm"?"VM"+(h.vendor?" · "+h.vendor:""):h.kind=="container"?"container":"",h.is_local?"this host":"",h.gateway?"gateway":"",h.agent?(h.agent.online?"agent":"agent offline"):""].filter(Boolean).map(t=>{const w=t.length*5.6+12;
+if(x+w>LBL-8&&x>16){x=16;row++}const b={t,w,x,row};x+=w+4;return b})}
+function drawNet(){const g=document.getElementById("ng");g.textContent="";
+const show=document.getElementById("inf").checked;
+const hosts=visHosts().map(h=>{const cols=[[],[],[],[]];h.services.forEach(s=>cols[Math.min(NCOL.indexOf(s.role),3)].push(s));
+  const hs=cols.map((c,i)=>c.length?c.length*(i<3?CH:OH)+(c.length-1)*G:0),b=badges(h),H=Math.max(80,Math.max(...hs)+20,b.length?56+(b[b.length-1].row+1)*18:0);
+  const tier=cols.findIndex((c,i)=>i<3&&c.length);return{h,cols,H,b,k:tier<0?9:tier}}).sort((a,b)=>a.k-b.k||ipn(a.h.ip)-ipn(b.h.ip));
+let y=48;const anchor={},chans=[y-LG/2];
+CT.forEach((t,i)=>el("text",{x:CX[i],y:22,class:"lh"},g,t));
+hosts.forEach(L=>{L.y=y;y+=L.H+LG;chans.push(y-LG/2)});
+/* order services inside a lane by where their peers sit, to reduce crossing links */
+const at={};hosts.forEach(L=>L.cols.forEach(c=>c.forEach((s,j)=>at[s.id]=L.y+j*CH)));
+const peers=id=>net.links.filter(l=>(l.from==id||l.to==id)&&(show||l.kind=="observed")).map(l=>at[l.from==id?l.to:l.from]).filter(v=>v!=null);
+const bary=s=>{const p=peers(s.id);return p.length?p.reduce((a,b)=>a+b,0)/p.length:at[s.id]};
+hosts.forEach(L=>{const h=L.h,gl=el("g",{},g);el("rect",{class:"lane"+(nsel&&nsel.startsWith(h.ip+":")?" sel":""),x:4,y:L.y,width:W-8,height:L.H,rx:12},gl);
+  el("title",{},gl,`${hname(h)}\nID: ${h.id}\nIP: ${h.ip}${h.mac?"\nMAC: "+h.mac:""}${h.name_source?"\nname from: "+h.name_source:""}`);
+  el("text",{x:16,y:L.y+24,fill:"#e6ecf5",style:"font-weight:700"},gl,short(hname(h),22));el("text",{x:16,y:L.y+41,fill:"#8b98ae","font-size":11},gl,h.ip);
+  if(h.mac)el("title",{},gl.lastChild,h.mac);
+  L.b.forEach(b=>{el("rect",{class:"bdg",x:b.x,y:L.y+50+b.row*18,width:b.w,height:14,rx:7},gl);el("text",{x:b.x+6,y:L.y+60+b.row*18,class:"bdgt"},gl,b.t)});
+  if(!h.services.length)el("text",{x:CX[0],y:L.y+L.H/2+4,fill:"#8b98ae","font-size":12},gl,"no open services found in scanned ports");
+  L.cols.forEach((c,i)=>{const hh=i<3?CH:OH;c.map(s=>[bary(s),s]).sort((a,b)=>a[0]-b[0]).forEach(([,s],j)=>{const cy=L.y+10+j*(hh+G);anchor[s.id]={x:CX[i],y:cy,w:CW,h:hh,i,s}})})});
+const links=net.links.filter(l=>anchor[l.from]&&anchor[l.to]&&(show||l.kind=="observed"));
+const rel=l=>nsel&&(l.from==nsel||l.to==nsel);
+route(links,anchor,netGutter,chans).sort((a,b)=>rel(a.l)-rel(b.l)||(a.l.kind=="observed")-(b.l.kind=="observed")).forEach(({l,d})=>{
+  const p=el("path",{class:"ln "+l.kind+(nsel?(rel(l)?" hi":" dim"):""),d,"marker-end":`url(#nar-${rel(l)?"hi":l.kind=="observed"?"observed":"inferred"})`},g);
+  if(nsel&&!rel(l))p.removeAttribute("marker-end");
+  el("title",{},p,`${l.kind}: ${l.why}${l.count?" ("+l.count+" connections)":""}`)});
+Object.values(anchor).forEach(a=>{const s=a.s,gr=el("g",{class:"chip ex-"+(s.exposure||"open")+(nsel==s.id?" sel":"")+(nsel&&nsel!=s.id&&!links.some(l=>rel(l)&&(l.from==s.id||l.to==s.id))?" dim":""),transform:`translate(${a.x},${a.y})`},g);
+  el("title",{},gr,`${s.name}${s.product?" – "+s.product:""}\nports: ${s.ports.join(", ")}${s.title?"\npage title: "+s.title:""}${s.process?"\nprocess: "+s.process:""}${{loopback:"\nINTERNAL: bound to 127.0.0.1, not reachable from the network",filtered:"\nFIREWALLED: listening on the VM but the network scan cannot reach it",unprobed:"\nlistening on the VM; port is not in the scan list"}[s.exposure]||""}\nrole: ${s.role}`);
+  el("rect",{class:"c",width:CW,height:a.h,rx:7},gr);el("rect",{class:"bar "+s.role,width:4,height:a.h,rx:2},gr);
+  const pt=":"+s.ports.slice(0,3).join(",")+(s.ports.length>3?"+":"");
+  if(a.i<3){el("text",{x:12,y:17},gr,short(`${pt}  ${s.name}`,28));el("text",{x:12,y:32,class:"s"},gr,short(({loopback:"internal only · ",filtered:"firewalled · ",unprobed:"not probed · "}[s.exposure]||"")+(s.product||s.title||""),34))}
+  else el("text",{x:12,y:16},gr,short(`${pt}  ${s.name}${s.product?" · "+s.product:""}`,24)+({loopback:" [int]",filtered:" [fw]"}[s.exposure]||""));
+  gr.onclick=ev=>{ev.stopPropagation();nsel=nsel==s.id?null:s.id;drawNet()}});
+nsvg.setAttribute("width",Math.max(W,document.getElementById("ntopo").clientWidth-2));nsvg.setAttribute("height",Math.max(y,120));
+if(!hosts.length)el("text",{x:20,y:60,fill:"#8b98ae"},g,net.state.status=="scanning"?"Scanning the network…":"No hosts found yet. Click “Scan now”, or enter a subnet.")}
+nsvg.onclick=()=>{nsel=null;drawNet()};
+function netStatus(){agentCmd();const s=net.state||{},m=document.getElementById("nmsg"),b=document.getElementById("scan");m.className=s.error?"err":"";b.disabled=s.status=="scanning";
+m.textContent=s.error?s.error:s.status=="scanning"?`${s.phase}: ${s.done}/${s.total}  (${(s.subnets||[]).join(", ")})`:s.finished?`${net.hosts.length} hosts · scanned ${(s.subnets||[]).join(", ")} at ${new Date(s.finished*1000).toLocaleTimeString()}`:"waiting for first scan…"}
+document.getElementById("scan").onclick=async()=>{const v=document.getElementById("subn").value.trim(),m=document.getElementById("nmsg");
+const r=await fetch("/api/network/scan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(v?{subnets:v}:{})});
+if(!r.ok){m.className="err";m.textContent=(await r.json()).error}};
+let ainfo=null;fetch("/api/agent/info").then(r=>r.json()).then(a=>{ainfo=a;agentCmd()}).catch(()=>{});
+function agentCmd(){if(!ainfo)return;const me=net.hosts.find(h=>h.is_local&&!h.ip.startsWith("127."))||{ip:location.hostname},u=`http://${me.ip}:${ainfo.port}`;
+document.getElementById("acmd").textContent=`curl -s ${u}/agent.py -o agent.py && sudo python3 agent.py --server ${u} --token ${ainfo.token}`}
+["inf","vmo"].forEach(i=>document.getElementById(i).onchange=drawNet);
+function tab(n){document.getElementById("v-net").style.display=n=="net"?"grid":"none";document.getElementById("v-host").style.display=n=="net"?"none":"grid";
+document.getElementById("t-net").classList.toggle("on",n=="net");document.getElementById("t-host").classList.toggle("on",n!="net");if(n=="net")drawNet();else render()}
+document.getElementById("t-net").onclick=()=>tab("net");document.getElementById("t-host").onclick=()=>tab("host");tab("net");
+function connect(){const ws=new WebSocket((location.protocol=="https:"?"wss://":"ws://")+location.host+"/ws");
+ws.onmessage=m=>{const d=JSON.parse(m.data);topo=d.topology;an=d.analysis;net=d.network||net;netStatus();if(document.getElementById('v-net').style.display!='none')drawNet();else render();document.getElementById("sub").textContent=`${topo.nodes.length} nodes · ${topo.edges.length} links · live ${new Date().toLocaleTimeString()}`};
+ws.onclose=()=>{document.getElementById("sub").textContent="disconnected, retrying…";setTimeout(connect,2000)}}connect();
+</script></body></html>
